@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2f6d1f">
+<title>TUPI – The Great Forest Adventure</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  html,body{width:100%;height:100%;overflow:hidden;background:#9fd3fa;font-family:'Fredoka',system-ui,sans-serif;color:#fff}
+  #game{position:fixed;inset:0}
+  #game canvas{display:block;width:100%;height:100%;touch-action:none}
+  .hidden{display:none!important}
+  .txt{text-shadow:0 2px 0 rgba(60,30,10,.55),0 0 6px rgba(0,0,0,.25)}
+
+  /* ---------- HUD ---------- */
+  #hud{position:fixed;inset:0;pointer-events:none}
+  #topLeft{position:absolute;left:18px;top:16px;display:flex;gap:12px;align-items:flex-start}
+  #portrait{width:92px;height:92px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ffe2a8,#f0a948);border:5px solid #8a4b1f;box-shadow:0 4px 0 #5e2f10,0 6px 14px rgba(0,0,0,.3);overflow:hidden}
+  #portrait svg{width:100%;height:100%}
+  #stats{display:flex;flex-direction:column;gap:8px;padding-top:6px}
+  #hearts{display:flex;gap:4px;background:rgba(40,25,10,.28);padding:6px 12px;border-radius:30px}
+  #hearts svg{width:38px;height:36px;filter:drop-shadow(0 2px 0 rgba(90,10,10,.5));transition:transform .2s}
+  #hearts svg.empty path{fill:#5a3a32;opacity:.55}
+  #hearts svg.pop{transform:scale(1.35)}
+  #acornCount{display:flex;align-items:center;gap:6px;font-size:30px;font-weight:700}
+  #acornCount svg{width:34px;height:40px;filter:drop-shadow(0 2px 0 rgba(0,0,0,.3))}
+  #acornNum{display:inline-block;transition:transform .15s}
+  #acornNum.bump{transform:scale(1.4)}
+  #mission{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:rgba(35,22,10,.45);border:2px solid rgba(255,220,150,.45);border-radius:16px;padding:8px 18px 10px;min-width:330px;text-align:center;backdrop-filter:blur(3px)}
+  #mission .mTitle{font-size:13px;letter-spacing:2px;color:#ffd97a;font-weight:600;text-transform:uppercase}
+  #missionText{font-size:18px;font-weight:600;margin-top:2px}
+  #mission .bar{height:9px;border-radius:9px;background:rgba(0,0,0,.35);margin-top:6px;overflow:hidden}
+  #missionBar{height:100%;width:0;background:linear-gradient(90deg,#ffcf4a,#ff9b2f);border-radius:9px;transition:width .3s}
+  #enemyText{font-size:13px;margin-top:5px;opacity:.9}
+  #compass{position:absolute;left:50%;top:118px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:rgba(35,22,10,.42);border-radius:30px;padding:4px 14px 4px 8px;font-size:15px;font-weight:600;transition:opacity .4s}
+  #cArrow{display:inline-flex;width:28px;height:28px;border-radius:50%;background:#ffd97a;color:#7a3d10;align-items:center;justify-content:center;font-size:17px;transition:transform .08s linear}
+  .flyAcorn{position:fixed;left:0;top:0;width:30px;height:36px;pointer-events:none;z-index:4;transition:transform .55s cubic-bezier(.5,-0.3,.7,1),opacity .55s}
+  .settings{text-align:left;margin:6px auto 14px;max-width:380px;background:#fff;border:3px solid #e8c48a;border-radius:16px;padding:10px 16px}
+  .settings .row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:7px 0;font-size:16px;font-weight:500}
+  .settings input[type=range]{width:170px;accent-color:#ff8a1f}
+  .settings input[type=checkbox]{width:20px;height:20px;accent-color:#ff8a1f}
+  .settings select{font:500 15px 'Fredoka';padding:4px 8px;border-radius:8px;border:2px solid #e8c48a;color:#5a3214}
+  .settings .ttl{font-weight:700;color:#e06a10;font-size:15px;letter-spacing:1px;text-transform:uppercase}
+  #abilities{position:absolute;left:20px;top:168px;display:flex;flex-direction:column;gap:6px}
+  .ability{background:rgba(35,22,10,.45);border:2px solid rgba(255,220,150,.5);border-radius:12px;padding:4px 10px;font-size:14px;font-weight:600;animation:popIn .5s ease}
+  #topRight{position:absolute;right:18px;top:16px;display:flex;gap:10px;pointer-events:auto}
+  .roundBtn{width:58px;height:58px;border-radius:50%;border:4px solid rgba(255,255,255,.85);background:rgba(90,90,100,.55);color:#fff;font:700 22px 'Fredoka',sans-serif;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.25)}
+  .roundBtn:hover{background:rgba(110,110,125,.75)}
+  #prompt{position:absolute;left:50%;bottom:120px;transform:translateX(-50%);background:rgba(35,22,10,.65);border:2px solid #ffd97a;border-radius:14px;padding:9px 18px;font-size:19px;font-weight:600;display:flex;align-items:center;gap:10px;pointer-events:auto}
+  kbd{display:inline-block;background:#fff;color:#5a3214;border-radius:7px;padding:1px 9px;font:700 17px 'Fredoka',sans-serif;box-shadow:0 3px 0 #b98a55}
+  #toast{position:absolute;left:50%;top:150px;transform:translateX(-50%) scale(.8);font-size:30px;font-weight:700;color:#fff6d0;opacity:0;transition:opacity .3s,transform .3s;text-align:center;white-space:nowrap;text-shadow:0 3px 0 #7a3d10,0 0 12px rgba(0,0,0,.35)}
+  #toast.show{opacity:1;transform:translateX(-50%) scale(1)}
+  #toast small{display:block;font-size:17px;font-weight:500;color:#fff}
+  #hint{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);font-size:14px;opacity:.85;background:rgba(0,0,0,.25);padding:5px 14px;border-radius:20px;transition:opacity 1s}
+  #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s}
+  #fade.on{opacity:1}
+  #dmg{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 120px rgba(255,0,0,.55);opacity:0;transition:opacity .25s}
+  #dmg.on{opacity:1}
+  @keyframes popIn{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+
+  /* ---------- Touch ---------- */
+  body.touch{touch-action:none;overscroll-behavior:none;-webkit-touch-callout:none}
+  #touchUI{position:fixed;inset:0;pointer-events:none;z-index:3;--s:clamp(56px,17vmin,84px);--sr:max(14px,calc(env(safe-area-inset-right) + 8px));--sl:max(14px,calc(env(safe-area-inset-left) + 8px));--sb:max(14px,calc(env(safe-area-inset-bottom) + 8px))}
+  #joyZone{position:absolute;left:0;bottom:0;width:44%;height:64%;pointer-events:auto;touch-action:none}
+  #joy{position:absolute;left:var(--sl);bottom:var(--sb);width:calc(var(--s) * 1.9);height:calc(var(--s) * 1.9);border-radius:50%;border:4px solid rgba(255,255,255,.55);background:radial-gradient(circle,rgba(255,255,255,.08),rgba(255,255,255,.2));opacity:.55;transition:opacity .15s,border-color .15s,box-shadow .15s}
+  #joy.active{opacity:1}
+  #joy.run{border-color:#ffc94a;box-shadow:0 0 0 5px rgba(255,190,60,.35),inset 0 0 22px rgba(255,190,60,.4)}
+  #joy::after{content:'';position:absolute;inset:18%;border-radius:50%;border:2px dashed rgba(255,255,255,.3)}
+  #joyKnob{position:absolute;left:50%;top:50%;width:44%;height:44%;transform:translate(0,0);translate:-50% -50%;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#e9e2d4);box-shadow:0 3px 8px rgba(0,0,0,.35);z-index:1}
+  #joy.run #joyKnob{background:radial-gradient(circle at 40% 35%,#fff3c4,#ffb93a)}
+  .tBtn{position:absolute;right:var(--sr);bottom:var(--sb);width:var(--s);height:var(--s);border-radius:50%;border:4px solid rgba(255,255,255,.85);background:rgba(40,28,16,.38);pointer-events:auto;touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 calc(var(--s) * .34) 'Fredoka';color:#fff;line-height:1;box-shadow:0 4px 10px rgba(0,0,0,.25);transition:transform .08s,background .12s;backdrop-filter:blur(2px)}
+  .tBtn small{font-size:calc(var(--s) * .15);font-weight:600;letter-spacing:.5px;margin-top:2px;opacity:.95}
+  .tBtn.press{transform:scale(.88);background:rgba(255,190,70,.55)}
+  #tJump{width:calc(var(--s) * 1.28);height:calc(var(--s) * 1.28);font-size:calc(var(--s) * .5);background:rgba(76,160,50,.5)}
+  #tAtk{right:calc(var(--sr) + var(--s) * 1.28 + 12px);background:rgba(220,90,40,.45)}
+  #tAtk svg{width:52%;height:52%}
+  #tUse{bottom:calc(var(--sb) + var(--s) * 1.28 + 12px);right:calc(var(--sr) + var(--s) * .22);width:calc(var(--s) * .86);height:calc(var(--s) * .86);opacity:.45}
+  #tUse.ready{opacity:1;background:rgba(255,190,60,.6);border-color:#fff3c4;animation:usePulse 1s ease-in-out infinite}
+  @keyframes usePulse{50%{box-shadow:0 0 0 7px rgba(255,210,90,.35),0 4px 10px rgba(0,0,0,.25)}}
+  #tRun{bottom:calc(var(--sb) + var(--s) + 14px);right:calc(var(--sr) + var(--s) * 1.28 + 12px + var(--s) * .1);width:calc(var(--s) * .8);height:calc(var(--s) * .8);font-size:calc(var(--s) * .3)}
+  #tRun.on{background:rgba(255,190,60,.6);border-color:#fff3c4}
+  #tCam{bottom:calc(var(--sb) + var(--s) * 2.14 + 26px);right:calc(var(--sr) + var(--s) * .34);width:calc(var(--s) * .62);height:calc(var(--s) * .62);font-size:calc(var(--s) * .28);border-width:3px}
+  .touchOnly{display:none!important}
+  #btnFull{align-items:center;justify-content:center;font-size:24px}#btnFull.on{background:rgba(255,190,60,.55)}
+  body.touch .touchOnly{display:flex!important}
+  .tk{display:inline-flex;width:34px;height:34px;border-radius:50%;background:#7a4a22;color:#fff;align-items:center;justify-content:center;font-size:17px}
+  body.touch #bossbar{bottom:auto;top:calc(env(safe-area-inset-top) + 112px);width:min(300px,44vw)}
+  body.touch #bossbar b{font-size:12px}
+  body.touch #prompt{bottom:auto;top:calc(env(safe-area-inset-top) + 150px);max-width:min(430px,50vw);white-space:normal;font-size:15px;padding:7px 14px}
+  body.touch #hud{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+  body.touch #topLeft{left:calc(env(safe-area-inset-left) + 14px)}
+  body.touch #topRight{right:calc(env(safe-area-inset-right) + 14px)}
+
+  /* ---------- Screens ---------- */
+  .screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(20,40,20,.25),rgba(10,20,10,.6));z-index:5}
+  .screen .card{max-height:calc(100% - 16px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+  .card{background:linear-gradient(180deg,rgba(255,248,230,.97),rgba(252,233,196,.97));color:#5a3214;border-radius:28px;padding:28px 38px;max-width:640px;width:92%;text-align:center;border:5px solid #8a4b1f;box-shadow:0 10px 0 #5e2f10,0 20px 50px rgba(0,0,0,.4);animation:popIn .45s ease}
+  .logo{font-size:84px;font-weight:700;line-height:.95;color:#ff8a1f;letter-spacing:4px;text-shadow:0 5px 0 #8a3c0b,0 8px 18px rgba(0,0,0,.25);-webkit-text-stroke:2px #8a3c0b}
+  .sub{font-size:22px;font-weight:600;color:#3d7a26;margin:6px 0 16px}
+  .card p{font-size:16px;line-height:1.45;margin-bottom:12px}
+  table.ctrl{margin:8px auto 18px;border-collapse:separate;border-spacing:10px 6px;font-size:16px;text-align:left}
+  table.ctrl td:first-child{text-align:right}
+  .btn{display:inline-block;margin:6px;padding:14px 34px;border-radius:40px;border:none;background:linear-gradient(180deg,#7ed957,#3ea52a);color:#fff;font:700 24px 'Fredoka',sans-serif;cursor:pointer;box-shadow:0 6px 0 #22691a,0 10px 20px rgba(0,0,0,.25);text-shadow:0 2px 0 rgba(0,0,0,.25);transition:transform .1s}
+  .btn:hover{transform:translateY(-2px)}
+  .btn:active{transform:translateY(3px);box-shadow:0 2px 0 #22691a}
+  .btn.orange{background:linear-gradient(180deg,#ffb347,#ff7b1f);box-shadow:0 6px 0 #a3470b,0 10px 20px rgba(0,0,0,.25)}
+  .h2{font-size:44px;font-weight:700;color:#ff8a1f;-webkit-text-stroke:1.5px #8a3c0b;text-shadow:0 4px 0 #8a3c0b;margin-bottom:10px}
+  .stats{display:flex;justify-content:center;gap:16px;margin:10px 0 14px;flex-wrap:wrap}
+  .stat{background:#fff;border-radius:16px;padding:10px 16px;min-width:110px;border:3px solid #e8c48a}
+  .stat b{display:block;font-size:26px;color:#e06a10}
+  .stars{font-size:52px;letter-spacing:6px;margin:4px 0}
+  .stars .off{filter:grayscale(1);opacity:.3}
+  .worlds{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0 16px}
+  .world{border-radius:14px;padding:10px 4px;font-size:13px;font-weight:600;color:#fff;border:3px solid rgba(0,0,0,.15)}
+  .world span{display:block;font-size:26px}
+  .world.lock{filter:grayscale(.7);opacity:.75}
+  .world em{display:block;font-style:normal;font-size:11px;opacity:.9;margin-top:2px}
+  .world.cur{outline:4px solid #ff8a1f;outline-offset:2px}
+  .world.go{cursor:pointer;transition:transform .15s}.world.go:hover{transform:translateY(-3px) scale(1.04)}
+  .worlds.small{margin:6px 0 8px}.worlds.small .world{padding:6px 2px;font-size:11px}.worlds.small .world span{font-size:20px}
+  .lvl{font-size:20px;font-weight:700;color:#e06a10;margin:2px 0 6px}
+  #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:600;background:#9fd3fa;z-index:9;color:#5a3214}
+  @media (max-width:760px){
+    #compass{top:96px;font-size:12px}
+    .logo{font-size:54px}.card{padding:18px 18px}#mission{min-width:0;width:56%;top:10px;padding:6px 10px}#missionText{font-size:14px}
+    #portrait{width:64px;height:64px;border-width:4px}#hearts svg{width:26px;height:25px}#acornCount{font-size:22px}#acornCount svg{width:24px;height:28px}
+    #abilities{top:118px}.roundBtn{width:46px;height:46px;font-size:17px}table.ctrl{font-size:13px}
+  }
+  /* phone held sideways (short screen) */
+  @media (max-height:520px){
+    #topLeft{top:8px;gap:8px}#portrait{width:52px;height:52px;border-width:3px;box-shadow:0 3px 0 #5e2f10}
+    #stats{gap:3px;padding-top:2px}#hearts{padding:3px 8px}#hearts svg{width:22px;height:21px}#acornCount{font-size:19px}#acornCount svg{width:20px;height:24px}
+    #mission{top:6px;min-width:0;width:38%;padding:4px 10px 6px;border-radius:12px}#mission .mTitle{font-size:10px}#missionText{font-size:13px}#mission .bar{height:6px;margin-top:4px}#enemyText{font-size:11px;margin-top:2px}
+    #compass{top:78px;font-size:12px;padding:2px 10px 2px 4px}#cArrow{width:22px;height:22px;font-size:13px}
+    #toast{top:104px;font-size:21px}#toast small{font-size:13px}
+    #abilities{top:70px;left:10px}.ability{font-size:11px;padding:2px 7px}
+    .roundBtn{width:40px;height:40px;font-size:15px;border-width:3px}#topRight{top:8px}
+    #hint{font-size:11px;bottom:6px}
+    .card{padding:12px 18px;border-radius:20px;border-width:4px}.logo{font-size:40px}.sub{font-size:15px;margin:2px 0 6px}.card p{font-size:13px;margin-bottom:6px}
+    .h2{font-size:28px;margin-bottom:4px}.stars{font-size:32px}.stats{gap:8px;margin:4px 0 8px}.stat{padding:4px 10px;min-width:80px;font-size:13px}.stat b{font-size:18px}
+    .btn{padding:9px 24px;font-size:18px;margin:4px}.worlds{gap:5px;margin:6px 0 8px}.world{padding:5px 2px;font-size:11px}.world span{font-size:18px}
+    table.ctrl{font-size:12px;border-spacing:8px 2px;margin:4px auto 8px}.tk{width:26px;height:26px;font-size:13px}.lvl{font-size:16px}
+    .settings{margin:4px auto 8px;padding:6px 12px}.settings .row{margin:3px 0;font-size:13px}
+    .worlds.small .world{padding:4px 2px;font-size:10px}.worlds.small .world span{font-size:15px}.worlds.small{margin:2px 0 4px}
+    #screenStart table.ctrl tbody{display:grid;grid-template-columns:1fr 1fr;gap:3px 12px}
+    #screenStart table.ctrl tr{display:flex;align-items:center;gap:6px;text-align:left}
+    #screenStart table.ctrl td{padding:0}
+    #btnStart{position:sticky;bottom:0;z-index:1}
+    .screen{align-items:flex-start;padding-top:6px}
+  }
+  /* phone held upright */
+  @media (max-width:520px) and (orientation:portrait){
+    #mission{top:calc(env(safe-area-inset-top) + 68px);width:calc(100% - 24px);padding:5px 10px 6px}#missionText{font-size:14px}#enemyText{font-size:11px;margin-top:3px}
+    #compass{top:calc(env(safe-area-inset-top) + 184px)}
+    #toast{top:calc(env(safe-area-inset-top) + 226px);font-size:22px;white-space:normal;width:92%}
+    #abilities{top:calc(env(safe-area-inset-top) + 184px)}
+    body.touch #bossbar{top:calc(env(safe-area-inset-top) + 300px);width:80vw}
+    body.touch #prompt{top:auto;bottom:calc(var(--sb,14px) + 270px);max-width:86vw}
+    #joyZone{width:50%;height:45%}
+    body.touch #hint{bottom:auto;top:calc(env(safe-area-inset-top) + 320px);max-width:90vw;white-space:normal;text-align:center}
+  }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="game"></div>
+<div id="loading">Menyiapkan hutan…</div>
+
+<div id="hud" class="hidden">
+  <div id="topLeft">
+    <div id="portrait">
+      <svg viewBox="0 0 100 100">
+        <path d="M22 44 L18 10 L44 30Z" fill="#e8772e"/><path d="M26 38 L24 18 L38 30Z" fill="#f4a0a6"/>
+        <path d="M78 44 L82 10 L56 30Z" fill="#e8772e"/><path d="M74 38 L76 18 L62 30Z" fill="#f4a0a6"/>
+        <path d="M44 24 Q50 12 56 24Z" fill="#e8772e"/>
+        <ellipse cx="50" cy="56" rx="32" ry="29" fill="#e8772e"/>
+        <ellipse cx="38" cy="52" rx="12" ry="13" fill="#f7dcae"/><ellipse cx="62" cy="52" rx="12" ry="13" fill="#f7dcae"/>
+        <ellipse cx="50" cy="70" rx="21" ry="14" fill="#f7dcae"/>
+        <ellipse cx="39" cy="52" rx="8" ry="10" fill="#fff"/><ellipse cx="61" cy="52" rx="8" ry="10" fill="#fff"/>
+        <circle cx="41" cy="53" r="5.5" fill="#3a1a0b"/><circle cx="59" cy="53" r="5.5" fill="#3a1a0b"/>
+        <circle cx="42.5" cy="50.5" r="2" fill="#fff"/><circle cx="60.5" cy="50.5" r="2" fill="#fff"/>
+        <path d="M31 40 Q38 35 45 39" stroke="#6e3b1d" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M55 39 Q62 35 69 40" stroke="#6e3b1d" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <ellipse cx="50" cy="63" rx="4.5" ry="3.3" fill="#5a2e14"/>
+        <path d="M40 68 Q50 82 60 68 Q50 71 40 68Z" fill="#9c2f2f"/><rect x="46.5" y="68" width="7" height="5" rx="1" fill="#fff"/>
+        <path d="M20 92 Q50 80 80 92 L80 100 L20 100Z" fill="#e3352b"/>
+      </svg>
+    </div>
+    <div id="stats">
+      <div id="hearts"></div>
+      <div id="acornCount" class="txt">
+        <svg viewBox="0 0 40 48"><path d="M20 3 v7" stroke="#5a3214" stroke-width="3.5" stroke-linecap="round"/><ellipse cx="20" cy="31" rx="13.5" ry="15" fill="#eba33b"/><ellipse cx="15" cy="29" rx="4" ry="8" fill="#ffd27a" opacity=".75"/><path d="M4 21 Q20 3 36 21 Q20 26 4 21Z" fill="#7b4a22"/></svg>
+        <span>×</span><b id="acornNum">0</b>
+      </div>
+    </div>
+  </div>
+  <div id="mission" class="txt">
+    <div class="mTitle">Misi</div>
+    <div id="missionText">—</div>
+    <div class="bar"><div id="missionBar"></div></div>
+    <div id="enemyText"></div>
+  </div>
+  <div id="compass" class="txt"><span id="cArrow">▲</span><span id="cText"></span></div>
+  <div id="abilities" class="txt"></div>
+  <div id="topRight">
+    <button id="btnFull" class="roundBtn touchOnly" title="Layar penuh">⛶</button>
+    <button id="btnMute" class="roundBtn" title="Suara (M)">♪</button>
+    <button id="btnPause" class="roundBtn" title="Jeda (P)">II</button>
+  </div>
+  <div id="prompt" class="hidden txt"><kbd>E</kbd><span id="promptText"></span></div>
+  <div id="toast"></div>
+  <div id="hint" class="txt">Klik layar untuk mengunci mouse • Scroll untuk zoom • Esc untuk jeda</div>
+</div>
+<div id="dmg"></div>
+
+<div id="touchUI" class="hidden">
+  <div id="joyZone"><div id="joy"><div id="joyKnob"></div></div></div>
+  <div id="tJump" class="tBtn">⬆<small>LOMPAT</small></div>
+  <div id="tAtk" class="tBtn"><svg viewBox="0 0 48 48"><path d="M24 6a18 18 0 1 0 17 12" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M41 6l1 13-12-2z" fill="#fff"/><circle cx="24" cy="24" r="6" fill="#fff"/></svg><small>SERANG</small></div>
+  <div id="tUse" class="tBtn">✋<small>AMBIL</small></div>
+  <div id="tRun" class="tBtn">🏃<small>LARI</small></div>
+  <div id="tCam" class="tBtn" title="Kamera ke belakang Tupi">🎥</div>
+</div>
+
+<div id="fade"></div>
+
+<div id="screenStart" class="screen hidden">
+  <div class="card">
+    <div class="logo">TUPI</div>
+    <div class="sub">The Great Forest Adventure</div>
+    <div class="worlds small" id="startWorlds"></div>
+    <div class="lvl" id="startSub"></div>
+    <p id="startDesc"></p>
+    <table class="ctrl">
+      <tr><td><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td><td>Bergerak</td></tr>
+      <tr><td><kbd>Mouse</kbd></td><td>Putar kamera • Scroll = zoom</td></tr>
+      <tr><td><kbd>Space</kbd></td><td>Melompat</td></tr>
+      <tr><td><kbd>Shift</kbd></td><td>Berlari</td></tr>
+      <tr><td><kbd>E</kbd></td><td>Ambil / makan objek</td></tr>
+      <tr><td><kbd>Klik kiri</kbd></td><td>Serangan ekor berputar</td></tr>
+    </table>
+    <button class="btn" id="btnStart">Mulai Petualangan</button>
+  </div>
+</div>
+
+<div id="screenPause" class="screen hidden">
+  <div class="card">
+    <div class="h2">Jeda</div>
+    <p>Tarik napas dulu, Tupi!</p>
+    <div class="settings">
+      <div class="ttl">Pengaturan</div>
+      <div class="row touchOnly">Getar saat lompat / kena serang <input type="checkbox" id="sVibe"></div>
+      <div class="row">Sensitivitas kamera <input type="range" id="sSens" min="0.3" max="2.2" step="0.05"></div>
+      <div class="row">Balik arah atas/bawah kamera <input type="checkbox" id="sInvert"></div>
+      <div class="row">Volume musik <input type="range" id="sMusic" min="0" max="1" step="0.05"></div>
+      <div class="row">Volume efek suara <input type="range" id="sSfx" min="0" max="1" step="0.05"></div>
+      <div class="row">Kualitas grafis <select id="sQuality"><option value="high">Tinggi (HD tajam)</option><option value="low">Hemat (tetap HD di HP)</option></select></div>
+    </div>
+    <button class="btn" id="btnResume">Lanjutkan</button>
+    <button class="btn orange" id="btnRestart1">Ulangi</button>
+  </div>
+</div>
+
+<div id="screenOver" class="screen hidden">
+  <div class="card">
+    <div class="h2">Yah, Tupi Kelelahan!</div>
+    <p>Nyawamu habis. Coba lagi dan hati-hati dengan jurang serta Kumbang Galak.</p>
+    <button class="btn" id="btnRetry">Coba Lagi</button>
+  </div>
+</div>
+
+<div id="screenWin" class="screen hidden">
+  <div class="card">
+    <div class="h2" id="winTitle"></div>
+    <div class="stars" id="winStars"></div>
+    <div class="stats">
+      <div class="stat">Biji Ek<b id="wAcorn">0</b></div>
+      <div class="stat">Musuh<b id="wEnemy">0</b></div>
+      <div class="stat">Waktu<b id="wTime">0</b></div>
+    </div>
+    <div class="worlds" id="winWorlds"></div>
+    <p id="winText"></p>
+    <button class="btn orange hidden" id="btnNext">Lanjut</button>
+    <button class="btn" id="btnAgain">Main Lagi</button>
+  </div>
+</div>
+
+<script type="module">
+// Bootstrap: expose three.js globally, then load the shared engine + the chosen world as classic scripts
+// (classic scripts keep the game playable straight from the file system, no server needed).
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+window.THREE = THREE; window.mergeGeometries = mergeGeometries;
+const LEVELS = ['forest', 'cave', 'river', 'snow', 'temple'];
+let id = new URLSearchParams(location.search).get('level');
+if (!LEVELS.includes(id)) id = 'forest';
+const load = (src) => new Promise((res, rej) => { const el = document.createElement('script'); el.src = src; el.onload = res; el.onerror = () => rej(new Error('Gagal memuat ' + src)); document.body.appendChild(el); });
+try {
+  const V = 'm6'; // bump after every update so phones never run a stale cached script
+  await load('js/engine.js?v=' + V);
+  await load(`js/level-${id}.js?v=${V}`);
+  window.bootGame();
+} catch (err) {
+  document.getElementById('loading').textContent = 'Gagal memuat game: ' + err.message;
+  console.error(err);
+}
+</script>
+</body>
+</html>
